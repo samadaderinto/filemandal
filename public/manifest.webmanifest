@@ -1,0 +1,16 @@
+{
+  "name": "filemanDAL",
+  "short_name": "filemanDAL",
+  "description": "Local-first Docs, Sheets, Slides, PDF Studio, Reader, and Format Converter.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}

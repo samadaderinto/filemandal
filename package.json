@@ -1,0 +1,118 @@
+{
+  "name": "filemandal",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Samad <samadaderinto@users.noreply.github.com>",
+  "homepage": "https://github.com/samadaderinto/filemandal",
+  "desktopName": "filemandal.desktop",
+  "description": "FilemanDAL — 100% local desktop workspace for Docs, Slides, PDF Studio, EPUB Reader, and Format Conversion.",
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "dev:electron": "concurrently \"vite\" \"wait-on http://localhost:5173 && VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node tests/e2e/electron.e2e.mjs",
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.electron.json",
+    "build:win": "npm run build && electron-builder --win nsis --x64",
+    "build:linux": "npm run build && electron-builder --linux deb --x64",
+    "build:mac": "npm run build && electron-builder --mac",
+    "ios:sync": "vite build && rm -rf ios/FilemanDAL/WebBundle && cp -R dist ios/FilemanDAL/WebBundle",
+    "ios:open": "npm run ios:sync && open ios/FilemanDAL.xcodeproj"
+  },
+  "dependencies": {
+    "@tiptap/extension-color": "^2.11.5",
+    "@tiptap/extension-highlight": "^2.11.5",
+    "@tiptap/extension-image": "^2.11.5",
+    "@tiptap/extension-table": "^2.11.5",
+    "@tiptap/extension-table-cell": "^2.11.5",
+    "@tiptap/extension-table-header": "^2.11.5",
+    "@tiptap/extension-table-row": "^2.11.5",
+    "@tiptap/extension-text-align": "^2.11.5",
+    "@tiptap/extension-text-style": "^2.11.5",
+    "@tiptap/extension-underline": "^2.11.5",
+    "@tiptap/pm": "^2.11.5",
+    "@tiptap/react": "^2.11.5",
+    "@tiptap/starter-kit": "^2.11.5",
+    "docx": "^9.5.0",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.487.0",
+    "mammoth": "^1.9.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.17",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^4.0.17",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.5",
+    "vitest": "^3.1.1",
+    "wait-on": "^8.0.3"
+  },
+  "build": {
+    "appId": "com.filemandal.desktop",
+    "productName": "filemanDAL",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "assets/**/*",
+      "python/**/*"
+    ],
+    "asarUnpack": [
+      "python/**/*"
+    ],
+    "win": { "icon": "assets/icon.png", "target": ["nsis"] },
+    "nsis": { "createStartMenuShortcut": true },
+    "linux": { "icon": "assets/icon.png", "category": "Office", "target": ["deb"], "syncDesktopName": true },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.icns",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "fileAssociations": [
+      { "ext": ["heic", "heif"], "name": "HEIF Photo", "role": "Viewer" },
+      { "ext": "pdf", "name": "PDF Document", "role": "Editor" },
+      { "ext": "docx", "name": "Word Document", "role": "Editor" },
+      { "ext": "doc", "name": "Word Document", "role": "Viewer" },
+      { "ext": "md", "name": "Markdown Document", "role": "Editor" },
+      { "ext": "txt", "name": "Text Document", "role": "Editor" },
+      { "ext": "xlsx", "name": "Excel Workbook", "role": "Editor" },
+      { "ext": "xls", "name": "Excel Spreadsheet", "role": "Viewer" },
+      { "ext": "csv", "name": "CSV Spreadsheet", "role": "Editor" },
+      { "ext": "pptx", "name": "PowerPoint Presentation", "role": "Editor" },
+      { "ext": "ppt", "name": "PowerPoint Presentation", "role": "Viewer" },
+      { "ext": "epub", "name": "EPUB Book", "role": "Viewer" },
+      { "ext": "ics", "name": "Calendar File", "role": "Editor" }
+    ]
+  }
+}

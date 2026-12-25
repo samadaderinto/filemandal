@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-electron/
+release/
+ios/FilemanDAL/WebBundle/
+xcuserdata/
+.DS_Store
+__pycache__/
+.env*
