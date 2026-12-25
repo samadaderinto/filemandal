@@ -5,6 +5,13 @@ import {
   type OrganizerRule,
 } from '../shared/models';
 
+export const ORGANIZER_STARTUP_DEFAULTS: Readonly<Pick<OrganizerConfig,
+  'alwaysOn' | 'keepRunningInBackground' | 'launchAtLogin'>> = {
+  alwaysOn: false,
+  keepRunningInBackground: false,
+  launchAtLogin: false,
+};
+
 export interface ScannedFileCandidate {
   readonly sourcePath: string;
   readonly fileName: string;

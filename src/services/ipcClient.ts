@@ -1,3 +1,4 @@
+import { ORGANIZER_STARTUP_DEFAULTS } from '../engines/organizerEngine';
 import { type StudyIndexStats, type StudySearchResponse } from '../engines/studySearchEngine';
 import { htmlToSimplePdf } from '../engines/pdfEngine';
 import { type FileDialogFilter, type FilemanIpcApi, type OpenFilePayload, type OpenReaderWindowRequest, type WorkspaceWriteMode } from '../shared/ipc';
@@ -191,9 +192,7 @@ function createBrowserFallbackApi(): FilemanIpcApi {
     organizerGetStatus: async (): Promise<Result<OrganizerStatusSnapshot>> =>
       ok({
         config: {
-          alwaysOn: false,
-          keepRunningInBackground: true,
-          launchAtLogin: true,
+          ...ORGANIZER_STARTUP_DEFAULTS,
           downloadsGraceMinutes: 10,
           watchedFolders: [],
           organizedRoot: '~/Documents/FilemanDAL-Organized',

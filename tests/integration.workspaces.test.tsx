@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import { DocsWorkspace } from '../src/modules/docs/DocsWorkspace';
+import { ORGANIZER_STARTUP_DEFAULTS } from '../src/engines/organizerEngine';
 import { OrganizerWorkspace } from '../src/modules/organizer/OrganizerWorkspace';
 import { SheetsWorkspace } from '../src/modules/sheets/SheetsWorkspace';
 import { WhiteboardWorkspace } from '../src/modules/whiteboard/WhiteboardWorkspace';
@@ -37,9 +38,7 @@ function installMockIpcBridge(): Map<string, string> {
       ok: true as const,
       value: {
         config: {
-          alwaysOn: false,
-          keepRunningInBackground: true,
-          launchAtLogin: false,
+          ...ORGANIZER_STARTUP_DEFAULTS,
           downloadsGraceMinutes: 10,
           watchedFolders: ['/tmp/Downloads'],
           organizedRoot: '/tmp/Organized',
@@ -399,6 +398,7 @@ it('renders OrganizerWorkspace and toggles Always-On state', async (): Promise<v
   render(<OrganizerWorkspace />);
   expect(await screen.findByText('Auto-Organizer Daemon')).toBeInTheDocument();
   const startBtn = await screen.findByRole('button', { name: /Start Always-On/i });
+  expect(screen.getByRole('checkbox', { name: /Launch at macOS Login/i })).not.toBeChecked();
   fireEvent.click(startBtn);
   expect(await screen.findByRole('button', { name: /Pause Daemon/i })).toBeInTheDocument();
 });

@@ -3,6 +3,7 @@ import {
   buildOrganizationPlan,
   classifyFile,
   DEFAULT_ORGANIZER_RULES,
+  ORGANIZER_STARTUP_DEFAULTS,
   isInProgressDownload,
   isProtectedPathOrName,
   resolveCollisionFreePath,
@@ -22,6 +23,11 @@ const baseConfig: OrganizerConfig = {
 };
 
 describe('organizerEngine', () => {
+  it('requires opt-in for automatic moves and background startup', (): void => {
+    expect(ORGANIZER_STARTUP_DEFAULTS).toEqual({
+      alwaysOn: false, keepRunningInBackground: false, launchAtLogin: false,
+    });
+  });
   it('classifies videos, code, documents, images, and archives accurately', () => {
     expect(classifyFile('lecture.mp4', DEFAULT_ORGANIZER_RULES).category).toBe('Videos');
     expect(classifyFile('app.tsx', DEFAULT_ORGANIZER_RULES).category).toBe('Code & Projects');

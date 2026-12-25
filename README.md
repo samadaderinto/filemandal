@@ -37,6 +37,8 @@ Use **Reader** for PDFs and EPUBs. Open the page list or outline to jump to a se
 | Notes, Kanban and Calendar | Capture notes, move tasks between columns and plan recurring events. |
 | Converter and Organizer | Transform text, convert files and manage folder rules. |
 
+On a new installation, Auto-Organizer starts paused. Review the watched folders and destination before selecting **Start Always-On**, which can move files automatically. Existing settings are preserved.
+
 Workspace files live under `~/Documents/FilemanDAL` by default. Use **Backup .zip** on Home to make a separate copy. Study Search needs `python3` with SQLite FTS5. HEIC conversion and legacy document import rely on macOS utilities.
 
 ## Build from source

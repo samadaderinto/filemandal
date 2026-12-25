@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import {
   buildOrganizationPlan,
   DEFAULT_ORGANIZER_RULES,
+  ORGANIZER_STARTUP_DEFAULTS,
   type ScannedFileCandidate,
 } from '../src/engines/organizerEngine';
 import {
@@ -32,9 +33,7 @@ const PROJECT_MARKERS: ReadonlyArray<string> = [
 function createDefaultConfig(): OrganizerConfig {
   const home = os.homedir();
   return {
-    alwaysOn: true,
-    keepRunningInBackground: true,
-    launchAtLogin: true,
+    ...ORGANIZER_STARTUP_DEFAULTS,
     downloadsGraceMinutes: 10,
     watchedFolders: [
       path.join(home, 'Downloads'),

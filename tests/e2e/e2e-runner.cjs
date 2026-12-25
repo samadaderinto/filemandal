@@ -93,6 +93,11 @@ async function verifyApp(fixturePath) {
         .filter((element) => !element.closest('[data-workspace-tab][hidden]'));
       const visibleOne = (selector) => visibleAll(selector)[0] ?? null;
       const errors = [];
+      const startup = await window.filemanApi.organizerGetStatus();
+      if (!startup.ok || startup.value.isRunning || startup.value.config.alwaysOn ||
+          startup.value.config.keepRunningInBackground || startup.value.config.launchAtLogin) {
+        errors.push('Organizer should stay paused on first launch');
+      }
       const rootText = document.getElementById('root')?.innerText || '';
       if (!rootText.includes('Home')) errors.push('Home nav not rendered');
 
