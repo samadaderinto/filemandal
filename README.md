@@ -2,7 +2,7 @@
 
 Write a report, check a spreadsheet and read the source material side by side. FilemanDAL keeps your documents in a local workspace and saves edits automatically.
 
-[Download v0.1.0](https://github.com/samadaderinto/filemandal/releases/tag/v0.1.0) · [Try a workflow](#try-a-workflow) · [Build from source](#build-from-source)
+[Download v0.1.1](https://github.com/samadaderinto/filemandal/releases/tag/v0.1.1) · [Try a workflow](#try-a-workflow) · [Build from source](#build-from-source)
 
 ![Home in FilemanDAL with workspace shortcuts and thumbnail previews of a packing list, survey log and field notes](docs/screenshots/home.png)
 
@@ -10,11 +10,11 @@ Write a report, check a spreadsheet and read the source material side by side. F
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| macOS · Apple silicon | [Mac ZIP](https://github.com/samadaderinto/filemandal/releases/download/v0.1.0/FilemanDAL-0.1.0-mac-arm64.zip) | Unzip and drag filemanDAL into Applications. |
-| Windows · x64 | [Windows installer](https://github.com/samadaderinto/filemandal/releases/download/v0.1.0/FilemanDAL-Setup-0.1.0-x64.exe) | Run Setup and open filemanDAL from Start. |
-| Debian / Ubuntu · x64 | [Debian package](https://github.com/samadaderinto/filemandal/releases/download/v0.1.0/filemandal_0.1.0_amd64.deb) | From the download folder run `sudo apt install ./filemandal_0.1.0_amd64.deb`. Open it from Applications. |
+| macOS · Apple silicon | [Mac ZIP](https://github.com/samadaderinto/filemandal/releases/download/v0.1.1/FilemanDAL-0.1.1-mac-arm64.zip) | Unzip and drag filemanDAL into Applications. |
+| Windows · x64 | [Windows installer](https://github.com/samadaderinto/filemandal/releases/download/v0.1.1/FilemanDAL-Setup-0.1.1-x64.exe) | Run Setup and open filemanDAL from Start. |
+| Debian / Ubuntu · x64 | [Debian package](https://github.com/samadaderinto/filemandal/releases/download/v0.1.1/filemandal_0.1.1_amd64.deb) | From the download folder run `sudo apt install ./filemandal_0.1.1_amd64.deb`. Open it from Applications. |
 
-The Mac build is ad hoc signed and has not been notarized. Windows and Linux packages are unsigned and were inspected on macOS without native launch tests. [Compare SHA-256 checksums](https://github.com/samadaderinto/filemandal/releases/download/v0.1.0/SHA256SUMS.txt).
+The Mac build is ad hoc signed and has not been notarized. Windows and Linux packages are unsigned and were inspected on macOS without native launch tests. [Compare SHA-256 checksums](https://github.com/samadaderinto/filemandal/releases/download/v0.1.1/SHA256SUMS.txt).
 
 ## Try a workflow
 

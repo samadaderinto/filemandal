@@ -69,6 +69,8 @@ async function run() {
 async function verifyApp(fixturePath) {
   const win = BrowserWindow.getAllWindows()[0];
   if (!win) throw new Error('The application did not open its main window.');
+  // Keep native scroll events and animation frames running when the test window is covered.
+  win.webContents.setBackgroundThrottling(false);
   if (win.webContents.isLoadingMainFrame()) {
     await new Promise((resolve, reject) => {
       win.webContents.once('did-finish-load', resolve);
@@ -198,6 +200,24 @@ async function verifyApp(fixturePath) {
         }
         clickButton(toggle);
         await waitUntil(() => visibleOne(selector), panel + ' reopens');
+        if (workspace === 'Whiteboard') {
+          const canvas = visibleOne('canvas[aria-label="Whiteboard canvas"]');
+          canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: 80, deltaY: 40, cancelable: true }));
+          await waitUntil(() => Number(canvas.dataset.panX) === -80, 'whiteboard scroll');
+          const rect = canvas.getBoundingClientRect();
+          const point = (type, x) => canvas.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: 7, clientX: x, clientY: rect.top + rect.height / 2,
+            buttons: type === 'pointerup' ? 0 : 1
+          }));
+          point('pointerdown', rect.left + rect.width / 2);
+          point('pointermove', rect.right - 2);
+          await waitUntil(() => Number(canvas.dataset.panX) < -150, 'stationary edge drag scrolls');
+          point('pointerup', rect.right - 2);
+          await new Promise(resolve => setTimeout(resolve, 60));
+          const stopped = canvas.dataset.panX;
+          await new Promise(resolve => setTimeout(resolve, 120));
+          if (canvas.dataset.panX !== stopped) throw new Error('Board kept scrolling after drop');
+        }
         if (toggle === 'History') clickButton('Close ' + panel);
       }
 
@@ -375,9 +395,14 @@ async function verifyApp(fixturePath) {
       clickButton('New Slide');
       await waitUntil(() => visibleOne('[data-slide-index="1"][aria-current="true"]'), 'second slide');
       const slideCanvas = visibleOne('[aria-label="Slide canvas"]');
+      // Let the new slide paint before reversing the programmatic scroll.
+      const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await afterPaint();
+      await waitUntil(() => slideCanvas.scrollTop > 0, 'new slide scrolled into view');
       slideCanvas.scrollTop = 0;
       await waitUntil(() => visibleOne('[data-slide-index="0"][aria-current="true"]'), 'first slide after scrolling up');
       clickButton('Close slides sidebar');
+      await afterPaint();
       slideCanvas.scrollTop = slideCanvas.scrollHeight;
       await waitUntil(() => visibleOne('[data-slide-index="1"][aria-current="true"]'), 'second slide after scrolling down');
 

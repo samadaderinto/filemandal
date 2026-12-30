@@ -163,6 +163,19 @@ describe('Integration: Multi-workspace flows and theme parity', () => {
     expect(screen.getByRole('separator', { name: /Resize split view/i })).toBeInTheDocument();
   }, 30000);
 
+  it('pans the whiteboard on both axes and respects zoom and Shift', async (): Promise<void> => {
+    installMockIpcBridge();
+    render(<WhiteboardWorkspace />);
+    const canvas: HTMLElement = await screen.findByLabelText('Whiteboard canvas');
+    fireEvent.wheel(canvas, { deltaX: 100, deltaY: -60 });
+    expect(canvas.dataset.panX).toBe('-100');
+    expect(canvas.dataset.panY).toBe('60');
+    fireEvent.wheel(canvas, { ctrlKey: true, deltaY: -Math.log(2) / 0.002, clientX: 100, clientY: 20 });
+    fireEvent.wheel(canvas, { shiftKey: true, deltaY: 40 });
+    expect(Number(canvas.dataset.panX)).toBeCloseTo(-170);
+    expect(Number(canvas.dataset.panY)).toBeCloseTo(50);
+  });
+
   it('creates Whiteboard text in-place and auto-saves it', async () => {
     const store = installMockIpcBridge();
     render(<WhiteboardWorkspace />);
@@ -171,7 +184,7 @@ describe('Integration: Multi-workspace flows and theme parity', () => {
     const canvas = document.querySelector('canvas');
     expect(canvas).toBeTruthy();
     if (canvas) {
-      fireEvent.mouseDown(canvas, { clientX: 150, clientY: 150 });
+      fireEvent(canvas, new MouseEvent('pointerdown', { bubbles: true, clientX: 150, clientY: 150 }));
       const inlineBox = await screen.findByPlaceholderText(/Type text/i);
       fireEvent.change(inlineBox, { target: { value: 'Hello Whiteboard' } });
       fireEvent.keyDown(inlineBox, { key: 'Enter' });

@@ -63,6 +63,10 @@ import {
 import { type AppError, type Result } from '../../shared/result';
 import { type WhiteboardTool } from '../../shared/stateMachines';
 
+import { anchoredOffset, edgeSpeed } from '../../engines/whiteboardViewport';
+
+type BoardMove = Pick<React.MouseEvent<HTMLCanvasElement>, 'clientX' | 'clientY' | 'currentTarget' | 'shiftKey'>;
+
 export interface WhiteboardWorkspaceProps {
   readonly initialFilePath?: string | null;
 }
@@ -146,6 +150,11 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
   const [textPromptValue, setTextPromptValue] = useState<string>('');
   const [notice, setNotice] = useState<string | null>(null);
 
+  const spaceHeld = useRef<boolean>(false);
+  const pointer = useRef<number | null>(null);
+  const sample = useRef<BoardMove | null>(null);
+  const finishGesture = useRef<() => void>(() => undefined);
+  const scheduleScroll = useRef<() => void>(() => undefined);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -279,6 +288,11 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
     if (!workspaceActive) return;
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLElement && e.target.isContentEditable)) {
+        spaceHeld.current = true;
+        if (!(e.target instanceof HTMLButtonElement)) e.preventDefault();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'g') {
         e.preventDefault();
         if (e.shiftKey) handleUngroupSelected();
@@ -355,18 +369,18 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
     };
   }, [workspaceActive, selectedIds, board.elements, setBoard, markDirty, handleGroupSelected, handleUngroupSelected]);
 
-  const toWorldPoint = (e: React.MouseEvent<HTMLCanvasElement>): WhiteboardPoint => {
+  const toWorldPoint = (e: BoardMove, offset: WhiteboardPoint = pan): WhiteboardPoint => {
     const rect: DOMRect = e.currentTarget.getBoundingClientRect();
     return {
-      x: (e.clientX - rect.left) / zoom - pan.x,
-      y: (e.clientY - rect.top) / zoom - pan.y,
+      x: (e.clientX - rect.left) / zoom - offset.x,
+      y: (e.clientY - rect.top) / zoom - offset.y,
     };
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>): void => {
     const world: WhiteboardPoint = toWorldPoint(e);
 
-    if (tool === 'pan') {
+    if (tool === 'pan' || spaceHeld.current || e.button === 1) {
       interactionRef.current = {
         mode: 'pan',
         startWorld: world,
@@ -502,7 +516,7 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
     };
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>): void => {
+  const handleMouseMove = (e: BoardMove, offset: WhiteboardPoint = pan): void => {
     const act = interactionRef.current;
     if (!act) return;
 
@@ -514,7 +528,7 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
       return;
     }
 
-    const world: WhiteboardPoint = toWorldPoint(e);
+    const world: WhiteboardPoint = toWorldPoint(e, offset);
 
     if (tool === 'laser' && act.mode === 'draw') {
       setLaserTrail((prev) => [...prev.slice(-30), world]);
@@ -652,6 +666,95 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
       }
       setDraftElement(null);
     }
+  };
+
+  // Keep the latest gesture handlers available between animation frames.
+  const handlers = useRef({ move: handleMouseMove, finish: handleMouseUp, tool, zoom, pan });
+  React.useLayoutEffect((): void => {
+    handlers.current = { move: handleMouseMove, finish: handleMouseUp, tool, zoom, pan };
+  });
+
+  useEffect((): (() => void) | undefined => {
+    const canvas: HTMLCanvasElement | null = canvasRef.current;
+    if (!workspaceActive || !canvas) return;
+    let frame: number | null = null;
+    let previous: number = 0;
+    const finish = (): void => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      sample.current = null;
+      pointer.current = null;
+      if (interactionRef.current) handlers.current.finish();
+    };
+    finishGesture.current = finish;
+    const reset = (): void => {
+      spaceHeld.current = false;
+      finish();
+    };
+    const release = (event: KeyboardEvent): void => {
+      if (event.code === 'Space') spaceHeld.current = false;
+    };
+    const tick = (now: number): void => {
+      frame = null;
+      const event: BoardMove | null = sample.current;
+      const active = interactionRef.current;
+      const view = handlers.current;
+      if (!event || !active || active.mode === 'pan' || view.tool === 'laser') return;
+      const rect: DOMRect = canvas.getBoundingClientRect();
+      const dx: number = edgeSpeed(event.clientX - rect.left, rect.width);
+      const dy: number = edgeSpeed(event.clientY - rect.top, rect.height);
+      if (!dx && !dy) return;
+      const scale: number = Math.min(50, Math.max(0, now - previous)) / (1000 * view.zoom);
+      previous = now;
+      const next: WhiteboardPoint = { x: view.pan.x + dx * scale, y: view.pan.y + dy * scale };
+      view.pan = next;
+      setPan(next);
+      view.move(event, next);
+      frame = requestAnimationFrame(tick);
+    };
+    scheduleScroll.current = (): void => {
+      if (frame === null) {
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    const wheel = (event: WheelEvent): void => {
+      event.preventDefault();
+      if (interactionRef.current) return;
+      const view = handlers.current;
+      const rect: DOMRect = canvas.getBoundingClientRect();
+      const unit: number = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+      const dy: number = event.deltaY * unit;
+      if (event.ctrlKey || event.metaKey) {
+        const next: number = Math.max(0.25, Math.min(3, view.zoom * Math.exp(-dy * 0.002)));
+        view.pan = {
+          x: anchoredOffset(view.pan.x, event.clientX - rect.left, view.zoom, next),
+          y: anchoredOffset(view.pan.y, event.clientY - rect.top, view.zoom, next),
+        };
+        view.zoom = next;
+        setZoom(next);
+      } else {
+        const horizontal: boolean = event.shiftKey && !event.deltaX;
+        view.pan = {
+          x: view.pan.x - (horizontal ? dy : event.deltaX * unit) / view.zoom,
+          y: view.pan.y - (horizontal ? 0 : dy) / view.zoom,
+        };
+      }
+      setPan(view.pan);
+    };
+    canvas.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', reset);
+    return (): void => {
+      reset();
+      canvas.removeEventListener('wheel', wheel);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', reset);
+    };
+  }, [workspaceActive]);
+
+  const endPointer = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (event.pointerId === pointer.current) finishGesture.current();
   };
 
   const handleCommitText = (fromBlur = false): void => {
@@ -1103,7 +1206,12 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
             title="Zoom to fit content"
             onClick={() => {
               const bounds = getContentBounds(board.elements);
-              if (!bounds || !containerRef.current) return;
+              if (!bounds) {
+                setPan({ x: 0, y: 0 });
+                setZoom(1);
+                return;
+              }
+              if (!containerRef.current) return;
               const cw: number = containerRef.current.clientWidth;
               const ch: number = containerRef.current.clientHeight;
               const nextZoom: number = Math.max(
@@ -1678,13 +1786,31 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
           )}
 
           <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-lg border border-slate-200/80 bg-white/85 px-3 py-1 text-[11px] text-slate-500 shadow-xs backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/85 dark:text-slate-400">
-            Drag to draw · Press <kbd className="font-semibold">T</kbd> or double-click to type · Space+drag to pan · <kbd className="font-semibold">⌘Z</kbd> Undo
+            Drag to draw · Press <kbd className="font-semibold">T</kbd> or double-click to type · Scroll or Space+drag to pan · <kbd className="font-semibold">⌘Z</kbd> Undo
           </div>
           <canvas
             ref={canvasRef}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
+            aria-label="Whiteboard canvas"
+            data-pan-x={pan.x}
+            data-pan-y={pan.y}
+            onPointerDown={(e: React.PointerEvent<HTMLCanvasElement>): void => {
+              if (pointer.current !== null || e.button > 1) return;
+              if (e.button === 1) e.preventDefault();
+              handleMouseDown(e);
+              if (!interactionRef.current) return;
+              pointer.current = e.pointerId;
+              if (e.isTrusted) e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e: React.PointerEvent<HTMLCanvasElement>): void => {
+              if (pointer.current !== e.pointerId) return;
+              const { clientX, clientY, currentTarget, shiftKey } = e;
+              sample.current = { clientX, clientY, currentTarget, shiftKey };
+              handleMouseMove(e);
+              scheduleScroll.current();
+            }}
+            onPointerUp={endPointer}
+            onPointerCancel={endPointer}
+            onLostPointerCapture={endPointer}
             onDoubleClick={(e: React.MouseEvent<HTMLCanvasElement>) => {
               const world = toWorldPoint(e);
               const hit = [...board.elements].reverse().find((el) => hitTestElement(el, world.x, world.y));
@@ -1698,15 +1824,7 @@ export const WhiteboardWorkspace: React.FC<WhiteboardWorkspaceProps> = ({
                 setTextPromptPos(world);
               }
             }}
-            onWheel={(e: React.WheelEvent<HTMLCanvasElement>) => {
-              if (e.ctrlKey || e.metaKey) {
-                e.preventDefault();
-                setZoom((z: number) =>
-                  Math.max(0.25, Math.min(3, Number((z - e.deltaY * 0.002).toFixed(2)))),
-                );
-              }
-            }}
-            className={`h-full w-full ${
+            className={`h-full w-full touch-none ${
               tool === 'pan' ? 'cursor-grab' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
             }`}
           />
